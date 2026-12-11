@@ -1,0 +1,25 @@
+{
+  "name": "DDC Cấp Thép · Quét Phiếu Xuất",
+  "short_name": "DDC Kho",
+  "description": "Ứng dụng mobile độc lập quét Phiếu Xuất Kho & cập nhật Tiến Độ Cấp Thép DDC Shipyard",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f8fafc",
+  "theme_color": "#dc2626",
+  "icons": [
+    {
+      "src": "https://daidung.com/daidung-content/uploads/2022/11/logo-01.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "https://daidung.com/daidung-content/uploads/2022/11/logo-01.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

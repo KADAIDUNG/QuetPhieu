@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#dc2626">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="DDC Kho">
+  <title>DDC Cấp Thép · Quét Phiếu Xuất</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="https://daidung.com/daidung-content/uploads/2022/11/logo-01.png" type="image/png">
+  <link rel="apple-touch-icon" href="https://daidung.com/daidung-content/uploads/2022/11/logo-01.png">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="css/mobile.css?v=20261211_s2">
+</head>
+<body>
+  <div class="m-app">
+    <!-- Top App Header -->
+    <header class="m-header">
+      <div class="m-brand">
+        <img src="https://daidung.com/daidung-content/uploads/2022/11/logo-01.png" alt="DDC" class="m-logo">
+        <div>
+          <div class="m-title">DDC Cấp Thép <span class="m-pill-tag">MOBILE</span></div>
+          <div class="m-sub" id="mConnStatus"><span class="m-dot syncing" id="mConnDot"></span><span id="mConnText">Đang tải dữ liệu...</span></div>
+        </div>
+      </div>
+      <div class="m-header-actions">
+        <button type="button" class="m-icon-btn" id="btnMobileSync" onclick="MobileApp.refreshData(true)" title="Đồng bộ Google Sheet">
+          <i class="fa-solid fa-rotate"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Scrollable Viewport -->
+    <main class="m-main">
+      <!-- ==================== TAB 1: QUÉT PHIẾU XUẤT (LIVE QR-STYLE) ==================== -->
+      <section id="viewScan" class="m-view is-active">
+        <div class="m-scan-hero">
+          <div class="m-scan-badge">
+            <i class="fa-solid fa-qrcode"></i>
+            <span id="mEngineBadge">Quét trực tiếp như QR · Tự bắt Số Phiếu &amp; QR</span>
+          </div>
+          <h2 class="m-scan-title">Quét Phiếu Xuất Kho</h2>
+          <p class="m-scan-desc">Đưa camera vào tờ Phiếu Xuất Kho (hoặc mã QR/Barcode) — hệ thống <strong>tự động nhận diện trực tiếp</strong> không cần bấm chụp ảnh.</p>
+
+          <input type="file" id="scanGalleryInput" accept="image/*" hidden onchange="MobileApp.onImageSelected(event)">
+
+          <div class="m-scan-actions">
+            <button type="button" class="m-btn-primary m-btn-lg" onclick="MobileApp.startLiveScanner()">
+              <i class="fa-solid fa-expand"></i>
+              <span>Bật Camera Quét Phiếu</span>
+            </button>
+            <button type="button" class="m-btn-outline" onclick="document.getElementById('scanGalleryInput').click()">
+              <i class="fa-regular fa-image"></i>
+              <span>Quét Từ Ảnh Có Sẵn</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="m-card m-quick-lookup">
+          <div class="m-card-label"><i class="fa-solid fa-magnifying-glass text-brand"></i> Hoặc nhập nhanh Số Phiếu / Số Tham Chiếu</div>
+          <div class="m-lookup-row">
+            <input type="text" id="mQuickDocInput" class="m-input" placeholder="VD: 4900197427 hoặc 103165..." inputmode="search" onkeydown="if(event.key==='Enter') MobileApp.lookupManualDoc()">
+            <button type="button" class="m-btn-primary m-btn-sm" onclick="MobileApp.lookupManualDoc()">Tìm</button>
+          </div>
+        </div>
+
+        <div id="mScanProgressBox" class="m-card m-progress-card" style="display:none;">
+          <div class="m-progress-head">
+            <div class="m-spinner"></div>
+            <div>
+              <div class="m-progress-title" id="mScanProgressTitle">Đang xử lý ảnh phiếu xuất...</div>
+              <div class="m-progress-sub" id="mScanProgressSub">Tối ưu độ tương phản &amp; đọc ký tự</div>
+            </div>
+          </div>
+          <div class="m-bar"><div class="m-bar-fill" id="mScanProgressBar" style="width:15%;"></div></div>
+        </div>
+
+        <div id="mScanResultBox" style="display:none;">
+          <div class="m-card m-result-card">
+            <div class="m-result-top">
+              <img id="mScanThumb" class="m-scan-thumb" alt="Ảnh phiếu xuất" onclick="MobileApp.toggleFullPreview()">
+              <div class="m-result-meta">
+                <div class="m-result-eyebrow" id="mScanMethodTag">Đã quét xong</div>
+                <div class="m-field-row">
+                  <label>Số phiếu (No.)</label>
+                  <input type="text" id="mScannedPhieu" class="m-input m-input-sm m-mono" placeholder="Chưa nhận ra...">
+                </div>
+                <div class="m-field-row">
+                  <label>Số tham chiếu / Lệnh</label>
+                  <input type="text" id="mScannedRef" class="m-input m-input-sm m-mono" placeholder="Chưa nhận ra...">
+                </div>
+              </div>
+            </div>
+
+            <div class="m-info-grid" id="mScannedInfoGrid"></div>
+
+            <div class="m-result-actions">
+              <button type="button" class="m-btn-primary flex-1" onclick="MobileApp.reMatchScannedTicket()">
+                <i class="fa-solid fa-crosshairs"></i> Đối chiếu Tiến Độ Cấp
+              </button>
+              <button type="button" class="m-btn-ghost" onclick="MobileApp.resetScan()" title="Quét phiếu khác">
+                <i class="fa-solid fa-rotate-left"></i>
+              </button>
+            </div>
+          </div>
+
+          <div id="mScanMatchContainer"></div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: DANH SÁCH PHIẾU CẤP THÉP ==================== -->
+      <section id="viewTickets" class="m-view">
+        <div class="m-search-sticky">
+          <div class="m-search-box">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <input type="text" id="mTicketSearch" class="m-input" placeholder="Tìm số phiếu, lệnh, dự án, mã VT..." oninput="MobileApp.renderTicketList()">
+          </div>
+          <div class="m-filter-pills" id="mTicketFilterPills">
+            <button type="button" class="m-pill is-active" data-status="UNFINISHED" onclick="MobileApp.setTicketFilter('UNFINISHED', this)">Đang cấp</button>
+            <button type="button" class="m-pill" data-status="COMPLETED" onclick="MobileApp.setTicketFilter('COMPLETED', this)">Hoàn thành</button>
+            <button type="button" class="m-pill" data-status="OVER" onclick="MobileApp.setTicketFilter('OVER', this)">Cấp dư</button>
+            <button type="button" class="m-pill" data-status="ALL" onclick="MobileApp.setTicketFilter('ALL', this)">Tất cả</button>
+          </div>
+        </div>
+        <div id="mTicketCountLbl" class="m-list-meta">Đang tải danh sách phiếu...</div>
+        <div id="mTicketList" class="m-ticket-list"></div>
+      </section>
+
+      <!-- ==================== VIEW CHI TIẾT PHIẾU & CHỌN XUẤT THÉP ==================== -->
+      <section id="viewDetail" class="m-view">
+        <div class="m-detail-topbar">
+          <button type="button" class="m-back-btn" onclick="MobileApp.closeTicketDetail()">
+            <i class="fa-solid fa-arrow-left"></i> Quay lại
+          </button>
+          <div class="m-detail-badges" id="mDetailHeaderBadges"></div>
+        </div>
+
+        <div class="m-card m-detail-hero" id="mDetailHero"></div>
+
+        <div class="m-detail-subbar">
+          <input type="text" id="mDetailItemSearch" class="m-input m-input-sm" placeholder="Lọc nhanh mã VT, độ dày, quy cách trong phiếu..." oninput="MobileApp.filterDetailItems()">
+        </div>
+
+        <div id="mDetailItemList" class="m-detail-items"></div>
+      </section>
+
+      <!-- ==================== TAB 3: CÀI ĐẶT & CÀI APP ==================== -->
+      <section id="viewSettings" class="m-view">
+        <div class="m-card">
+          <div class="m-card-label"><i class="fa-solid fa-mobile-screen-button text-brand"></i> Cài Đặt App Ra Màn Hình Chính</div>
+          <p class="m-help-text">Cài trực tiếp như ứng dụng di động (không cần App Store / CH Play) để mở nhanh bằng 1 chạm tại bãi thép.</p>
+          <button type="button" id="btnInstallPwa" class="m-btn-primary w-100" style="display:none;" onclick="MobileApp.triggerInstallPwa()">
+            <i class="fa-solid fa-download"></i> Cài Đặt Ứng Dụng Ngay
+          </button>
+          <div class="m-install-guide">
+            <div><strong><i class="fa-brands fa-apple me-1"></i> iPhone (Safari):</strong> Bấm nút <b>Chia sẻ</b> (<i class="fa-solid fa-arrow-up-from-bracket"></i>) → <b>Thêm vào MH chính</b>.</div>
+            <div class="mt-1"><strong><i class="fa-brands fa-android me-1"></i> Android (Chrome):</strong> Bấm menu <b>⋮</b> → <b>Cài đặt ứng dụng / Thêm vào MH chính</b>.</div>
+          </div>
+        </div>
+
+        <div class="m-card">
+          <div class="m-card-label"><i class="fa-solid fa-wand-magic-sparkles text-brand"></i> Gemini AI Vision (Tùy chọn nâng cao)</div>
+          <p class="m-help-text">Mặc định App dùng <b>OCR miễn phí trên máy</b> để bắt Số phiếu / Số tham chiếu và tự đối chiếu Sheet. Nếu muốn AI đọc chính xác 99% cả bảng nhiều dòng trên giấy mờ/nhăn, nhập Gemini API Key miễn phí bên dưới:</p>
+          <input type="password" id="mGeminiKeyInput" class="m-input m-mono" placeholder="AIzaSy... (để trống nếu dùng OCR miễn phí)">
+          <div class="m-btn-row mt-2">
+            <button type="button" class="m-btn-primary flex-1" onclick="MobileApp.saveGeminiKey()"><i class="fa-solid fa-floppy-disk"></i> Lưu Key AI</button>
+            <button type="button" class="m-btn-outline" onclick="MobileApp.clearGeminiKey()">Xóa Key</button>
+          </div>
+        </div>
+
+        <div class="m-card">
+          <div class="m-card-label"><i class="fa-solid fa-table text-brand"></i> Kết Nối Google Sheet Live</div>
+          <p class="m-help-text">Kết nối trực tiếp tới Google Sheet Tiến Độ Cấp Thép của DDC Shipyard.</p>
+          <input type="url" id="mApiUrlInput" class="m-input m-mono" placeholder="https://script.google.com/macros/s/.../exec">
+          <div class="m-btn-row mt-2">
+            <button type="button" class="m-btn-primary flex-1" onclick="MobileApp.saveApiUrl()"><i class="fa-solid fa-link"></i> Lưu &amp; Đồng Bộ</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Sticky Save Bar -->
+    <div id="mStickySaveBar" class="m-sticky-save" style="display:none;">
+      <div class="m-sticky-info">
+        <strong id="mDirtyCountLbl">0 mã đã thay đổi</strong>
+        <small>Đồng bộ trực tiếp Google Sheet Tiến Độ Cấp</small>
+      </div>
+      <button type="button" id="btnMobileSaveProgress" class="m-btn-save" onclick="MobileApp.requestSaveProgress()">
+        <i class="fa-solid fa-floppy-disk"></i> Lưu Tiến Độ
+      </button>
+    </div>
+
+    <!-- Bottom Tab Navigation -->
+    <nav class="m-bottom-nav" id="mBottomNav">
+      <button type="button" class="m-nav-item is-active" data-tab="scan" onclick="MobileApp.switchTab('scan')">
+        <i class="fa-solid fa-qrcode"></i>
+        <span>Quét Phiếu</span>
+      </button>
+      <button type="button" class="m-nav-item" data-tab="tickets" onclick="MobileApp.switchTab('tickets')">
+        <i class="fa-solid fa-clipboard-list"></i>
+        <span>Phiếu Cấp</span>
+        <span class="m-nav-badge" id="mOpenTicketsBadge" style="display:none;">0</span>
+      </button>
+      <button type="button" class="m-nav-item" data-tab="settings" onclick="MobileApp.switchTab('settings')">
+        <i class="fa-solid fa-sliders"></i>
+        <span>Cài Đặt</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Bottom Sheet: Chọn Vị Trí Xuất & Số Lượng -->
+  <div id="mAllocBackdrop" class="m-sheet-backdrop" onclick="MobileApp.closeAllocSheet()"></div>
+  <div id="mAllocSheet" class="m-sheet" aria-hidden="true">
+    <div class="m-sheet-handle"></div>
+    <div class="m-sheet-head">
+      <div>
+        <div class="m-sheet-eyebrow">PHÂN BỔ VỊ TRÍ XUẤT KHO</div>
+        <h3 class="m-sheet-title" id="mAllocTitle">-</h3>
+      </div>
+      <button type="button" class="m-sheet-close" onclick="MobileApp.closeAllocSheet()"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="m-alloc-summary">
+      <div>
+        <small>Yêu cầu còn lại</small>
+        <strong id="mAllocReqQty" class="m-mono text-amber">0</strong>
+      </div>
+      <div class="text-end">
+        <small>Tổng xuất đã chọn</small>
+        <strong id="mAllocSelectedQty" class="m-mono text-emerald">0</strong>
+      </div>
+    </div>
+    <div id="mAllocOverWarn" class="m-alloc-warn" style="display:none;">
+      <i class="fa-solid fa-triangle-exclamation"></i> Số lượng đang vượt mức yêu cầu (Cấp Dư)!
+    </div>
+    <div id="mAllocBody" class="m-sheet-body"></div>
+    <div class="m-sheet-foot">
+      <button type="button" class="m-btn-ghost" onclick="MobileApp.closeAllocSheet()">Hủy</button>
+      <button type="button" class="m-btn-primary flex-1" onclick="MobileApp.confirmAllocSheet()">
+        <i class="fa-solid fa-check"></i> Xác Nhận Xuất
+      </button>
+    </div>
+  </div>
+
+  <!-- PIN Security Sheet -->
+  <div id="mPinBackdrop" class="m-sheet-backdrop" onclick="MobileApp.closePinModal()"></div>
+  <div id="mPinSheet" class="m-sheet m-sheet-sm" aria-hidden="true">
+    <div class="m-sheet-handle"></div>
+    <div class="m-sheet-head">
+      <div>
+        <div class="m-sheet-eyebrow">XÁC THỰC QUYỀN LƯU</div>
+        <h3 class="m-sheet-title">Nhập Mã PIN Thủ Kho</h3>
+      </div>
+      <button type="button" class="m-sheet-close" onclick="MobileApp.closePinModal()"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="m-sheet-body text-center">
+      <p class="m-help-text">Chỉ cần xác thực 1 lần trong phiên làm việc để lưu tiến độ lên Google Sheet.</p>
+      <input type="password" id="mPinInput" class="m-pin-input" inputmode="numeric" placeholder="•••" onkeydown="if(event.key==='Enter') MobileApp.verifyPinAndSave()">
+      <div id="mPinError" class="m-pin-err" style="display:none;"><i class="fa-solid fa-circle-exclamation"></i> Mã PIN không chính xác!</div>
+    </div>
+    <div class="m-sheet-foot">
+      <button type="button" class="m-btn-ghost" onclick="MobileApp.closePinModal()">Hủy</button>
+      <button type="button" class="m-btn-primary flex-1" onclick="MobileApp.verifyPinAndSave()">
+        <i class="fa-solid fa-unlock-keyhole"></i> Xác Nhận &amp; Lưu
+      </button>
+    </div>
+  </div>
+
+  <!-- Fullscreen Live QR-Style Scanner Overlay -->
+  <div id="mLiveScannerOverlay" class="m-live-overlay" aria-hidden="true">
+    <video id="mLiveVideo" class="m-live-video" autoplay playsinline muted></video>
+    <canvas id="mLiveWorkCanvas" hidden></canvas>
+
+    <div class="m-live-ui">
+      <div class="m-live-top">
+        <button type="button" class="m-live-circle-btn" onclick="MobileApp.stopLiveScanner()" title="Đóng camera">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+        <div class="m-live-pill" id="mLiveStatusPill">
+          <span class="m-live-dot"></span>
+          <span id="mLiveStatusText">Đang bật camera...</span>
+        </div>
+        <div class="m-live-top-right">
+          <button type="button" class="m-live-circle-btn" id="mBtnTorch" style="display:none;" onclick="MobileApp.toggleTorch()" title="Đèn pin">
+            <i class="fa-solid fa-bolt"></i>
+          </button>
+          <button type="button" class="m-live-circle-btn" onclick="MobileApp.switchCamera()" title="Đổi camera">
+            <i class="fa-solid fa-camera-rotate"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="m-live-center">
+        <div class="m-live-reticle" id="mLiveReticle">
+          <span class="m-corner tl"></span>
+          <span class="m-corner tr"></span>
+          <span class="m-corner bl"></span>
+          <span class="m-corner br"></span>
+          <div class="m-laser-line"></div>
+          <div class="m-reticle-tag" id="mLiveDetectedTag" style="display:none;"></div>
+        </div>
+        <div class="m-live-hint" id="mLiveHint">
+          Đưa phần <strong>Số phiếu (No.)</strong>, <strong>Số tham chiếu</strong> hoặc <strong>Mã QR</strong> vào khung — tự động nhận diện
+        </div>
+      </div>
+
+      <div class="m-live-bottom">
+        <button type="button" class="m-live-action-btn" onclick="MobileApp.stopLiveScanner(); document.getElementById('scanGalleryInput').click();">
+          <i class="fa-regular fa-image"></i>
+          <span>Thư viện</span>
+        </button>
+        <button type="button" class="m-live-action-btn is-accent" id="mBtnLiveReadFull" onclick="MobileApp.captureLiveNow()">
+          <i class="fa-solid fa-wand-magic-sparkles"></i>
+          <span>Đọc Cả Phiếu</span>
+        </button>
+        <button type="button" class="m-live-action-btn" onclick="MobileApp.stopLiveScanner(); document.getElementById('mQuickDocInput').focus();">
+          <i class="fa-solid fa-keyboard"></i>
+          <span>Nhập tay</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Full Image Lightbox -->
+  <div id="mLightbox" class="m-lightbox" style="display:none;" onclick="this.style.display='none'">
+    <img id="mLightboxImg" alt="Ảnh phiếu xuất phóng to">
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="mToastWrap" class="m-toast-wrap"></div>
+
+  <!-- Self-Contained Core Modules (100% Độc Lập) -->
+  <script src="js/config.js?v=20261211_s2"></script>
+  <script src="js/utils.js?v=20261211_s2"></script>
+  <script src="js/api.js?v=20261211_s2"></script>
+
+  <!-- Live QR Scanner (jsQR) + Free On-Device OCR (Tesseract.js v5) -->
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
+
+  <!-- Mobile App Controller -->
+  <script src="js/mobile-app.js?v=20261211_s2"></script>
+</body>
+</html>
