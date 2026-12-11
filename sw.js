@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ddc-capthep-standalone-v2';
+const CACHE_NAME = 'ddc-capthep-standalone-v3';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -7,7 +7,10 @@ const SHELL_ASSETS = [
   './js/config.js',
   './js/utils.js',
   './js/api.js',
-  './js/mobile-app.js'
+  './js/mobile-app.js',
+  './icons/icon-192.png',
+  './icons/icon-512.png',
+  './icons/icon-maskable-512.png'
 ];
 
 self.addEventListener('install', (event) => {
@@ -41,6 +44,11 @@ self.addEventListener('fetch', (event) => {
         }
         return res;
       })
-      .catch(() => caches.match(req))
+      .catch(async () => {
+        const cached = await caches.match(req);
+        if (cached) return cached;
+        if (req.mode === 'navigate') return caches.match('./index.html');
+        return new Response('Offline', { status: 503, statusText: 'Offline' });
+      })
   );
 });

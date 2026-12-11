@@ -9,8 +9,13 @@
   <meta name="apple-mobile-web-app-title" content="DDC Kho">
   <title>DDC Cấp Thép · Quét Phiếu Xuất</title>
   <link rel="manifest" href="manifest.json">
-  <link rel="icon" href="https://daidung.com/daidung-content/uploads/2022/11/logo-01.png" type="image/png">
-  <link rel="apple-touch-icon" href="https://daidung.com/daidung-content/uploads/2022/11/logo-01.png">
+  <link rel="icon" href="./icons/icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <script>
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(function () {});
+    }
+  </script>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
